@@ -12,6 +12,7 @@ import matplotlib.pyplot as plt
 
 from .model import load_model, DummyModel
 from .actuators import actuators
+from .trajectory import MAX_ANGLE
 from . import simulate
 from . import logs
 
@@ -123,6 +124,26 @@ for log in logs.logs:
     if do_sim:
         for model_name, sim_q in zip(all_names, all_sim_q):
             ax1.plot(ts, sim_q, label=f"{model_name}_q")
+
+    # Mark the trajectory amplitude limit used for recording (currently 85 deg).
+    limit_deg = np.degrees(MAX_ANGLE)
+    ax1.axhline(
+        MAX_ANGLE,
+        color="tab:gray",
+        linestyle=":",
+        linewidth=1.2,
+        label=f"trajectory limit +/-{limit_deg:.0f} deg",
+    )
+    ax1.axhline(-MAX_ANGLE, color="tab:gray", linestyle=":", linewidth=1.2)
+
+    # Keep the limit lines visible even for trajectories with a smaller amplitude.
+    q_arrays = [np.asarray(q), np.asarray(goal_q)] + [
+        np.asarray(item) for item in all_sim_q
+    ]
+    q_lo = min(float(np.min(item)) for item in q_arrays if item.size)
+    q_hi = max(float(np.max(item)) for item in q_arrays if item.size)
+    pad = 0.05 * max(q_hi - q_lo, 1e-6)
+    ax1.set_ylim(min(q_lo, -MAX_ANGLE) - pad, max(q_hi, MAX_ANGLE) + pad)
     ax1.legend()
     title = f"{log['motor']}, {log['trajectory']}, m={log['mass']}, l={log['length']}, k={log['kp']}"
 

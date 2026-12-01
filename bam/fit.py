@@ -67,10 +67,15 @@ if args.only_kp > 0:
         raise ValueError(f"No logs at kp = {args.only_kp}")
 if not args.eval and args.validation_kp > 0:
     validation_logs = logs.split(args.validation_kp)
+    if len(validation_logs.logs) == 0:
+        available = sorted({log["kp"] for log in logs.logs})
+        raise ValueError(
+            f"No logs with kp={args.validation_kp} for validation. "
+            f"Available kp values: {available}. Record that P gain or omit "
+            "--validation_kp."
+        )
     validation_batch = validation_logs.make_batch()
     print(f"{len(validation_logs.logs)} logs splitted for validation")
-    if len(validation_logs.logs) == 0:
-        raise ValueError("No logs for validation")
 logs_batch = logs.make_batch()
 
 

@@ -30,6 +30,7 @@ import json
 
 from .model import load_model, DummyModel
 from .actuators import actuators
+from .trajectory import MAX_ANGLE
 from . import simulate
 
 # --- Flat "poster" palette (matches the reference illustration) ---
@@ -278,6 +279,15 @@ def build_figure(data):
     lines["sim_q"] = [
         ax1.plot([], [], label=f"{m['name']}_q")[0] for m in data["models"]
     ]
+    limit_deg = np.degrees(MAX_ANGLE)
+    ax1.axhline(
+        MAX_ANGLE,
+        color="tab:gray",
+        linestyle=":",
+        linewidth=1.2,
+        label=f"trajectory limit +/-{limit_deg:.0f} deg",
+    )
+    ax1.axhline(-MAX_ANGLE, color="tab:gray", linestyle=":", linewidth=1.2)
     ax1.set_title(
         f"{data_log['motor']}, {data_log['trajectory']}, "
         f"m={data_log['mass']}, l={data_log['length']}, k={data_log['kp']}"
@@ -320,7 +330,12 @@ def build_figure(data):
         ax.legend(loc="upper right")
         cursors.append(ax.axvline(ts[0], color="0.4", lw=2.2, alpha=0.0))
 
-    _set_ylim(ax1, [data["q"], data["goal_q"]] + [m["q"] for m in data["models"]])
+    _set_ylim(
+        ax1,
+        [data["q"], data["goal_q"]]
+        + [m["q"] for m in data["models"]]
+        + [np.array([-MAX_ANGLE, MAX_ANGLE])],
+    )
     if has_speed:
         _set_ylim(ax2, [data["speed"]] + [m["speed"] for m in data["models"]])
     ax3.set_ylim(cmin, cmax)

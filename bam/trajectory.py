@@ -8,6 +8,14 @@
 
 import numpy as np
 
+#: Maximum commanded joint excursion for every trajectory [rad].
+#: 85 degrees leaves margin for the bench clearance checklist.
+MAX_ANGLE_DEG = 85.0
+MAX_ANGLE = np.deg2rad(MAX_ANGLE_DEG)
+
+#: Peak of the raw sin_sin expression before scaling to MAX_ANGLE.
+_SIN_SIN_RAW_PEAK = 1.760
+
 
 def cubic_interpolate(keyframes: list, t: float) -> float:
     """Interpolate a scalar signal through a list of keyframes with cubic splines.
@@ -59,7 +67,7 @@ class Trajectory:
 
 
 class LiftAndDrop(Trajectory):
-    """Cubic move to −π/2 over 2 s, then torque disabled (gravity drop).
+    """Cubic move to -85 deg over 2 s, then torque disabled (gravity drop).
 
     Useful for identifying backdrivability and Stribeck effects at very low
     speed, as the arm falls freely under gravity after the motor is released.
@@ -68,7 +76,7 @@ class LiftAndDrop(Trajectory):
     duration = 6.0
 
     def __call__(self, t: float) -> tuple[float, bool]:
-        keyframes = [[0.0, 0.0, 0.0], [2.0, -np.pi / 2, 0.0]]
+        keyframes = [[0.0, 0.0, 0.0], [2.0, -MAX_ANGLE, 0.0]]
         angle = cubic_interpolate(keyframes, t)
         enable = t < 2.0
         return angle, enable
@@ -88,7 +96,7 @@ class SinusTimeSquare(Trajectory):
 
 
 class UpAndDown(Trajectory):
-    """Slow cubic path 0 → π/2 → 0.8·π/2.
+    """Slow cubic path 0 -> +85 deg -> 0.8 * 85 deg.
 
     Emphasises static friction and load-dependent effects at low to medium
     speed.
@@ -99,19 +107,19 @@ class UpAndDown(Trajectory):
     def __call__(self, t: float) -> tuple[float, bool]:
         keyframes = [
             [0.0, 0.0, 0.0],
-            [3.0, np.pi / 2, 0.0],
-            [6.0, 0.8 * np.pi / 2, 0.0],
+            [3.0, MAX_ANGLE, 0.0],
+            [6.0, 0.8 * MAX_ANGLE, 0.0],
         ]
         return cubic_interpolate(keyframes, t), True
 
 class HalfSine(Trajectory):
-    """Slow half-sine path 0 → π/2.
+    """Slow half-sine path 0 -> +85 deg.
     """
 
     duration = 6.0
 
     def __call__(self, t: float) -> tuple[float, bool]:
-        return np.sin(t/2) * np.pi/2, True
+        return np.sin(t/2) * MAX_ANGLE, True
     
 class Steps(Trajectory):
     """Steps
@@ -123,7 +131,7 @@ class Steps(Trajectory):
         stages = [
             [0, 0],
             [1, 0.75],
-            [2.5, 1.55],
+            [2.5, MAX_ANGLE],
             [4, 0.75],
             [5, 0],
             [6, 0]
@@ -133,16 +141,19 @@ class Steps(Trajectory):
                 return stages[i][1], True
 
 class SinSin(Trajectory):
-    """Multi-frequency trajectory: :math:`\\sin(t)\\cdot\\pi/2 + \\sin(5t)\\cdot 0.5\\cdot\\sin(2t)`.
+    """Multi-frequency trajectory, scaled to stay within +/-85 deg.
 
-    Rich spectral content covers a broad range of velocities and accelerations.
+    The raw expression is
+    :math:`\\sin(t)\\cdot\\pi/2 + \\sin(5t)\\cdot 0.5\\cdot\\sin(2t)`,
+    whose peak is about 1.759 rad; it is scaled by ``MAX_ANGLE / 1.760`` so the
+    shape is preserved while the excursion stays within the 85 deg limit.
     """
 
     duration = 6.0
 
     def __call__(self, t: float) -> tuple[float, bool]:
-        angle = np.sin(t) * np.pi / 2 + np.sin(5.0 * t) * 0.5 * np.sin(t * 2.0)
-        return angle, True
+        raw = np.sin(t) * np.pi / 2 + np.sin(5.0 * t) * 0.5 * np.sin(t * 2.0)
+        return raw * (MAX_ANGLE / _SIN_SIN_RAW_PEAK), True
 
 
 class Nothing(Trajectory):

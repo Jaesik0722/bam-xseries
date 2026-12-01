@@ -40,19 +40,19 @@ Each trajectory runs for 6 seconds.
 
        |traj_sin_time_square|
    * - ``lift_and_drop``
-     - Cubic move to −π/2 over 2 s, then torque disabled — the arm falls
+     - Cubic move to −85° over 2 s, then torque disabled — the arm falls
        under gravity. Disabling the torque can allow to dissociate viscous friction
        from the back-EMF induced damping.
 
        |traj_lift_and_drop|
    * - ``up_and_down``
-     - Cubic path 0 → π/2 → 0.8·π/2 — slower motion, emphasizes static
+     - Cubic path 0 → +85° → 0.8·85° — slower motion, emphasizes static
        friction and load-dependent effects.
 
        |traj_up_and_down|
    * - ``sin_sin``
-     - :math:`\sin(t)\cdot\pi/2 + \sin(5t)\cdot 0.5\cdot\sin(2t)` — rich
-       multi-frequency content.
+     - :math:`\sin(t)\cdot\pi/2 + \sin(5t)\cdot 0.5\cdot\sin(2t)`, scaled to
+       ±85° — rich multi-frequency content.
 
        |traj_sin_sin|
 

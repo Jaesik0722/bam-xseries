@@ -31,7 +31,7 @@ The hardware required for the identification process is as follows:
   The setup must ensure that the actuator remains firmly secured during data
   logging, despite the fast movements of the weights at the end of the arm. The
   arm-weight assemblies must have sufficient clearance to oscillate between
-  +/- 90° relative to the vertical position.
+  +/- 85° relative to the vertical position.
 
 - **A communication interface for the actuator**.
 

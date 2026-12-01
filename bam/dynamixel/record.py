@@ -23,6 +23,12 @@ arg_parser.add_argument("--mass", type=float, required=True)
 arg_parser.add_argument("--arm-mass", type=float, required=True)
 arg_parser.add_argument("--length", type=float, required=True)
 arg_parser.add_argument("--port", type=str, default="/dev/ttyUSB0")
+arg_parser.add_argument(
+    "--id",
+    type=int,
+    default=1,
+    help="servo ID (default 1, the value used by the original protocol)",
+)
 arg_parser.add_argument("--logdir", type=str, required=True)
 arg_parser.add_argument("--trajectory", type=str, default="lift_and_drop")
 arg_parser.add_argument("--motor", type=str, required=True)
@@ -30,7 +36,8 @@ arg_parser.add_argument("--kp", type=int, default=32)
 arg_parser.add_argument("--vin", type=float, default=None,
                         help="supply voltage used by the fit; required for the X series")
 arg_parser.add_argument("--unit", type=str, default=None,
-                        help="label of the physical servo; required for the X series")
+                        help="label of the physical servo; defaults to the --logdir name "
+                             "for the X series")
 args = arg_parser.parse_args()
 
 if args.trajectory not in trajectories:
@@ -39,6 +46,14 @@ if args.trajectory not in trajectories:
 _XL330_MOTORS = {"xl330", "xl330i"}
 _XSERIES_MOTORS = {"xh540", "xm540", "xm430"}
 
+if args.motor.startswith(("xh", "xm")) and args.motor not in _XSERIES_MOTORS:
+    arg_parser.error(
+        f"unsupported motor name {args.motor!r} for the X series; "
+        f"use one of {sorted(_XSERIES_MOTORS)}"
+    )
+
+os.makedirs(args.logdir, exist_ok=True)
+
 if args.motor in _XSERIES_MOTORS:
     # The fit reads the supply voltage from this argument, not from the measured channel,
     # so a silent default would bias kt and R. The unit label is what keeps logs from
@@ -46,7 +61,8 @@ if args.motor in _XSERIES_MOTORS:
     if args.vin is None:
         arg_parser.error("--vin is required for the X series (set it to the supply voltage)")
     if args.unit is None:
-        arg_parser.error("--unit is required for the X series (label of the servo)")
+        # The protocol names the log directory after the servo, so use that label.
+        args.unit = os.path.basename(os.path.normpath(args.logdir)) or args.motor
 elif args.vin is None:
     args.vin = 15.0
 
@@ -83,6 +99,7 @@ data = {
     "kp": args.kp,
     "vin": args.vin,
     "motor": args.motor,
+    "id": args.id,
     "trajectory": args.trajectory,
     "entries": [],
 }
@@ -116,11 +133,11 @@ try:
         from rustypot import Xl330PyController
 
         c = Xl330PyController(args.port, baudrate=1000000, timeout=0.01)
-        ID = 1
+        ID = args.id
     elif args.motor in _XSERIES_MOTORS:
-        dxl = DynamixelXSeries(args.port)
+        dxl = DynamixelXSeries(args.port, id=args.id)
     else:
-        dxl = DynamixelActuatorV1(args.port)
+        dxl = DynamixelActuatorV1(args.port, id=args.id)
 
     start = time.time()
     while time.time() - start < 1.0:

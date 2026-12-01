@@ -79,6 +79,11 @@ class Logs:
         For example, batch["mass"] is a vector of all masses
         batch["entries"][0]["position"] will be a vector of all positions
         """
+        if not self.logs:
+            raise ValueError(
+                f"no logs found in {self.directory!r}; run bam.process first "
+                "or check the directory"
+            )
         batch: dict = {"entries": []}
 
         for key in self.logs[0]:
